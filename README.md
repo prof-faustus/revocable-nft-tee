@@ -41,6 +41,15 @@ cargo run -p xtask -- all      # banned-tokens, overclaim, fn-size, rtm, sbom
 
 BSV only, post-Genesis. The honest property is bounded; the docs never overclaim.
 
+## Status & open items
+
+The build is complete and green offline, and the BSV on-chain paths were exercised
+against a real self-hosted BSV node (`evidence/live-regtest.md`). The one remaining
+external dependency — validating the TEE hardware backends on real confidential-compute
+hardware — is tracked openly in **`docs/OPEN_ITEMS.md`** (it is not faked: the
+backend-agnostic logic is tested, and the live-hardware tests are `#[ignore]` naming
+their exact prerequisite).
+
 ## Quickstart
 
 The end-to-end flows and the v2/v3 CLI land in Step 8 / revision 3. Until then,
