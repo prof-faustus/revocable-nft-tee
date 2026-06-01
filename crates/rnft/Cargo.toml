@@ -1,0 +1,20 @@
+[package]
+name = "rnft"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Revocable NFT integration: forward-revocation binding to v1 + fail-closed SPV freshness."
+
+[dependencies]
+thiserror = { workspace = true }
+bsv = { workspace = true }
+broadcast = { workspace = true }
+secmem = { workspace = true }
+tee = { path = "../tee" }
+token = { path = "../token" }
+
+[dev-dependencies]
+ckd = { workspace = true }
+
+[lints]
+workspace = true
