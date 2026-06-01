@@ -1,6 +1,11 @@
 //! Micro-benchmarks for the two hot paths: k-of-N threshold authorisation (the
 //! per-operation cost of the FROST protocol across a quorum) and content encryption.
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use criterion::{criterion_group, criterion_main, Criterion};
 use secmem::SecretBytes;

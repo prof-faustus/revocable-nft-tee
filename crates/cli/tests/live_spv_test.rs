@@ -4,7 +4,12 @@
 //! the build's own bsv::verify_against_chain (via rnft::spv_verify) re-verifies them
 //! offline, and a tampered branch is rejected. This upgrades SPV coverage from the v1
 //! block-181 fixture to genuine on-chain data produced by this build.
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 // height txid index version prev merkleroot time bits nonce nsiblings sib...
 const LIVE: &str = "236 \
@@ -24,5 +29,8 @@ fn live_node_spv_verifies_and_tamper_is_rejected() {
     let mut bad = tokens.clone();
     let last = bad.len() - 1;
     bad[last] = "0000000000000000000000000000000000000000000000000000000000000000";
-    assert!(cli::verify_spv_from_tokens(&bad).is_err(), "a tampered branch must fail SPV");
+    assert!(
+        cli::verify_spv_from_tokens(&bad).is_err(),
+        "a tampered branch must fail SPV"
+    );
 }

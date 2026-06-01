@@ -188,7 +188,9 @@ fn do_burn(
 /// # Errors
 /// [`CliError`] on key derivation or serialization failure.
 pub fn issuance_hex() -> Result<(String, String), CliError> {
-    use token::{build_issuance, derive_token_id, encrypt_content, Carriage, RecordKind, TokenRecord};
+    use token::{
+        build_issuance, derive_token_id, encrypt_content, Carriage, RecordKind, TokenRecord,
+    };
     let (owner, _) = keypair(b"owner")?;
     let message_key = SecretBytes::from_slice(&MSG_KEY);
     let enc = encrypt_content(&message_key, &[3u8; 12], b"asset", b"aad")?;
@@ -205,7 +207,9 @@ pub fn issuance_hex() -> Result<(String, String), CliError> {
         title: "Reference Asset".to_owned(),
     };
     let tx = build_issuance(Vec::new(), &owner, &record, None);
-    let raw = tx.serialize().map_err(|_| CliError::Setup("serialize".into()))?;
+    let raw = tx
+        .serialize()
+        .map_err(|_| CliError::Setup("serialize".into()))?;
     Ok((token_id.to_hex(), bsv::bytes_to_hex(&raw)))
 }
 
@@ -219,8 +223,14 @@ pub fn issuance_hex() -> Result<(String, String), CliError> {
 /// [`CliError::Setup`] on malformed input; [`CliError::Flow`] if SPV does not verify.
 pub fn verify_spv_from_tokens(t: &[&str]) -> Result<u64, CliError> {
     use bsv::{BlockHeader, Hash256, HeaderChain, MerkleBranch, OfflineNodeClient, Txid};
-    let g = |i: usize| t.get(i).copied().ok_or_else(|| CliError::Setup("missing field".into()));
-    let pnum = |s: &str| -> Result<u64, CliError> { s.parse().map_err(|_| CliError::Setup("bad number".into())) };
+    let g = |i: usize| {
+        t.get(i)
+            .copied()
+            .ok_or_else(|| CliError::Setup("missing field".into()))
+    };
+    let pnum = |s: &str| -> Result<u64, CliError> {
+        s.parse().map_err(|_| CliError::Setup("bad number".into()))
+    };
     let height = pnum(g(0)?)?;
     let txid = Txid::from_display_hex(g(1)?).map_err(|_| CliError::Setup("txid".into()))?;
     let index = pnum(g(2)?)?;
@@ -241,9 +251,18 @@ pub fn verify_spv_from_tokens(t: &[&str]) -> Result<u64, CliError> {
     }
     let mut node = OfflineNodeClient::new();
     node.insert_header(height, header);
-    node.insert_branch(txid, MerkleBranch { branch, index, block_height: height });
+    node.insert_branch(
+        txid,
+        MerkleBranch {
+            branch,
+            index,
+            block_height: height,
+        },
+    );
     let mut chain = HeaderChain::new(height);
-    chain.add(header).map_err(|_| CliError::Setup("chain".into()))?;
+    chain
+        .add(header)
+        .map_err(|_| CliError::Setup("chain".into()))?;
     rnft::spv_verify(&node, &chain, &txid).map_err(CliError::Flow)
 }
 
