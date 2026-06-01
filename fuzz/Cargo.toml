@@ -1,0 +1,22 @@
+# cargo-fuzz workspace (excluded from the main workspace; tool-gated). Run with
+# `cargo +nightly fuzz run token_decode`. The offline gate covers the same surface
+# deterministically via the proptest robustness tests; these targets are the
+# continuous-fuzzing artifact for CI's fuzz job.
+[package]
+name = "rnft-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+token = { path = "../crates/token" }
+
+[[bin]]
+name = "token_decode"
+path = "fuzz_targets/token_decode.rs"
+test = false
+doc = false

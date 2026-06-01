@@ -13,5 +13,8 @@ v1_cipher = { workspace = true }
 secmem = { workspace = true }
 kst = { workspace = true }
 
+[dev-dependencies]
+proptest = { workspace = true }
+
 [lints]
 workspace = true

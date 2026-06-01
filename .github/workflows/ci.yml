@@ -38,3 +38,45 @@ jobs:
       - name: supply chain
         working-directory: revocable-nft-tee
         run: cargo deny check
+
+  # Tool-gated jobs (REQ-BLD-V2-001 step 8). These require external tooling not present
+  # in the offline reviewer gate; they run in CI. Coverage targets MC/DC on the
+  # security-relevant crates (token/tee/rnft).
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: prof-faustus/overlay-broadcast, path: overlay-broadcast }
+      - uses: actions/checkout@v4
+        with: { path: revocable-nft-tee }
+      - name: mcdc coverage (token, tee, rnft)
+        working-directory: revocable-nft-tee
+        run: |
+          cargo install cargo-llvm-cov --locked
+          cargo llvm-cov --mcdc -p token -p tee -p rnft --fail-under-lines 80
+
+  mutation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: prof-faustus/overlay-broadcast, path: overlay-broadcast }
+      - uses: actions/checkout@v4
+        with: { path: revocable-nft-tee }
+      - name: mutation testing
+        working-directory: revocable-nft-tee
+        run: |
+          cargo install cargo-mutants --locked
+          cargo mutants -p token -p tee -p rnft --no-shuffle
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: prof-faustus/overlay-broadcast, path: overlay-broadcast }
+      - uses: actions/checkout@v4
+        with: { path: revocable-nft-tee }
+      - name: fuzz smoke (token_decode)
+        working-directory: revocable-nft-tee
+        run: |
+          cargo install cargo-fuzz --locked
+          cargo +nightly fuzz run token_decode -- -runs=100000 -max_total_time=60
