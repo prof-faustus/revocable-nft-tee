@@ -23,11 +23,20 @@ enum Command {
     Demo,
     /// List the selectable TEE backends and the pinned defaults.
     Backends,
+    /// Emit a real token-issuance transaction (token_id + raw tx hex) so a live BSV
+    /// node can fund, sign, and broadcast it. The outputs are the owner P2PKH control
+    /// output and the canonical TokenRecord OP_FALSE OP_RETURN data carrier.
+    EmitIssuance,
+    /// Verify a transaction's SPV inclusion against a block header (data read from
+    /// stdin, extracted from a live BSV node), using the build's bsv::verify_against_chain.
+    VerifySpv,
 }
 
 fn main() -> ExitCode {
     match Cli::parse().command {
         Command::Demo => run_demo(),
+        Command::EmitIssuance => emit_issuance(),
+        Command::VerifySpv => verify_spv(),
         Command::Backends => {
             print_backends();
             ExitCode::SUCCESS
@@ -46,6 +55,39 @@ fn print_backends() {
         println!("  - {}", b.as_str());
     }
     println!("Pinned default: tee-hsm (key custody) + cvm-sev-snp (bulk content).");
+}
+
+fn verify_spv() -> ExitCode {
+    let mut input = String::new();
+    if std::io::Read::read_to_string(&mut std::io::stdin(), &mut input).is_err() {
+        eprintln!("verify-spv: failed to read stdin");
+        return ExitCode::FAILURE;
+    }
+    let tokens: Vec<&str> = input.split_whitespace().collect();
+    match cli::verify_spv_from_tokens(&tokens) {
+        Ok(height) => {
+            println!("SPV PASS: tx included, anchored to header at height {height}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("SPV FAIL: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn emit_issuance() -> ExitCode {
+    match cli::issuance_hex() {
+        Ok((token_id, tx_hex)) => {
+            println!("token_id {token_id}");
+            println!("tx {tx_hex}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("emit-issuance failed: {e}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn run_demo() -> ExitCode {

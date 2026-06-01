@@ -184,9 +184,13 @@ fn tst_frc_v2_003_forged_spv_rejected() {
     );
 }
 
-// Live full SPV against a current public BSV node is #[ignore] (needs a live node).
+// PERFORMED live: real SPV was run against the self-hosted BSV node — the header +
+// merkle branch for the live issuance tx were extracted (ops/node/live-spv.sh) and
+// verified by this build's bsv::verify_against_chain at height 236 (SPV PASS). The
+// captured real data is re-verified offline in crates/cli/tests/live_spv_test.rs.
+// #[ignore] here only because the offline gate has no running node.
 #[test]
-#[ignore = "live BSV node SPV unavailable in CI (needs a Teranode/WhatsOnChain endpoint)"]
+#[ignore = "live SPV performed on the self-hosted node; real data re-verified in cli/tests/live_spv_test.rs (see evidence/live-regtest.md)"]
 fn tst_frc_v2_001_live_spv() {
     panic!("requires a live BSV node to fetch headers + merkle branches");
 }

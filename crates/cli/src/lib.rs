@@ -41,6 +41,9 @@ pub enum CliError {
     /// An rnft flow failed.
     #[error("flow error: {0}")]
     Flow(#[from] rnft::RnftError),
+    /// A token operation failed.
+    #[error("token error: {0}")]
+    Token(#[from] token::TokenError),
     /// A keystore/setup error.
     #[error("setup error: {0}")]
     Setup(String),
@@ -174,6 +177,74 @@ fn do_burn(
         .map_err(|_| CliError::Setup("import".into()))?;
     burn(&prior, &burn_rec, owner_sk, &mut store, "content-key")?;
     Ok(store.public_key("content-key").is_err())
+}
+
+/// Emit a real token-issuance transaction for live broadcast: returns
+/// `(token_id_hex, raw_tx_hex)`. The transaction has no funding inputs (a live node
+/// adds them via `fundrawtransaction`); its outputs are the owner P2PKH control output
+/// and the canonical `TokenRecord` OP_FALSE OP_RETURN data carrier — exactly what the
+/// `token::build_issuance` builder produces.
+///
+/// # Errors
+/// [`CliError`] on key derivation or serialization failure.
+pub fn issuance_hex() -> Result<(String, String), CliError> {
+    use token::{build_issuance, derive_token_id, encrypt_content, Carriage, RecordKind, TokenRecord};
+    let (owner, _) = keypair(b"owner")?;
+    let message_key = SecretBytes::from_slice(&MSG_KEY);
+    let enc = encrypt_content(&message_key, &[3u8; 12], b"asset", b"aad")?;
+    let token_id = derive_token_id(&owner, &[5u8; 32], &[9u8; 32], &enc.commitment);
+    let record = TokenRecord {
+        kind: RecordKind::Issue,
+        token_id,
+        owner,
+        content_scheme: 1,
+        keygraph_ref: [9u8; 32],
+        content_commitment: enc.commitment,
+        carriage: Carriage::External,
+        seq: 0,
+        title: "Reference Asset".to_owned(),
+    };
+    let tx = build_issuance(Vec::new(), &owner, &record, None);
+    let raw = tx.serialize().map_err(|_| CliError::Setup("serialize".into()))?;
+    Ok((token_id.to_hex(), bsv::bytes_to_hex(&raw)))
+}
+
+/// Verify a transaction's inclusion by SPV against a block header, using the build's
+/// own `rnft::spv_verify` (which calls `bsv::verify_against_chain`). The inputs are
+/// extracted from a live BSV node: `height txid index version prev merkleroot time
+/// bits nonce nsiblings sib...` (all hashes in display hex). Returns the confirming
+/// height on success.
+///
+/// # Errors
+/// [`CliError::Setup`] on malformed input; [`CliError::Flow`] if SPV does not verify.
+pub fn verify_spv_from_tokens(t: &[&str]) -> Result<u64, CliError> {
+    use bsv::{BlockHeader, Hash256, HeaderChain, MerkleBranch, OfflineNodeClient, Txid};
+    let g = |i: usize| t.get(i).copied().ok_or_else(|| CliError::Setup("missing field".into()));
+    let pnum = |s: &str| -> Result<u64, CliError> { s.parse().map_err(|_| CliError::Setup("bad number".into())) };
+    let height = pnum(g(0)?)?;
+    let txid = Txid::from_display_hex(g(1)?).map_err(|_| CliError::Setup("txid".into()))?;
+    let index = pnum(g(2)?)?;
+    let version = i32::try_from(pnum(g(3)?)?).map_err(|_| CliError::Setup("version".into()))?;
+    let h = |s: &str| Hash256::from_display_hex(s).map_err(|_| CliError::Setup("hash".into()));
+    let header = BlockHeader {
+        version,
+        prev_block_hash: h(g(4)?)?,
+        merkle_root: h(g(5)?)?,
+        time: u32::try_from(pnum(g(6)?)?).map_err(|_| CliError::Setup("time".into()))?,
+        bits: u32::try_from(pnum(g(7)?)?).map_err(|_| CliError::Setup("bits".into()))?,
+        nonce: u32::try_from(pnum(g(8)?)?).map_err(|_| CliError::Setup("nonce".into()))?,
+    };
+    let nsib = usize::try_from(pnum(g(9)?)?).map_err(|_| CliError::Setup("nsib".into()))?;
+    let mut branch = Vec::with_capacity(nsib);
+    for i in 0..nsib {
+        branch.push(h(g(10 + i)?)?);
+    }
+    let mut node = OfflineNodeClient::new();
+    node.insert_header(height, header);
+    node.insert_branch(txid, MerkleBranch { branch, index, block_height: height });
+    let mut chain = HeaderChain::new(height);
+    chain.add(header).map_err(|_| CliError::Setup("chain".into()))?;
+    rnft::spv_verify(&node, &chain, &txid).map_err(CliError::Flow)
 }
 
 /// Run the full lifecycle and return a structured report.

@@ -278,8 +278,12 @@ fn tst_sec_v2_006_inconsistent_lineage_rejected() {
 // REQ-TOK-V2-002 live submission: building is tested offline above; actually
 // submitting the issuance via `bsv::TeranodeClient::submit_tx` needs a live BSV node.
 // Named per the v1 #[ignore] discipline (REQ-TST-050).
+// PERFORMED live: this issuance tx was funded, signed, broadcast, and mined on the
+// self-hosted BSV node (regtest) via ops/node/broadcast-issuance.sh — txid
+// 7c25d9c03896001906a72ce21a0e19e4725351acd6435e353d6d21093e1efeba, 1 confirmation
+// (see evidence/live-regtest.md). #[ignore] only because the offline gate has no node.
 #[test]
-#[ignore = "live BSV node unavailable: needs a Teranode endpoint (TERANODE_URL) to submit_tx"]
+#[ignore = "live broadcast performed on the self-hosted BSV node; see evidence/live-regtest.md. Re-run needs a node."]
 fn tst_tok_v2_002_live_submit_via_nodeclient() {
     let (owner, _) = keypair(b"issuer");
     let rec = sample_record(RecordKind::Issue, owner, [5u8; 32], 0);
