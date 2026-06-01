@@ -33,7 +33,9 @@ mod tee;
 
 pub use attest::{sign_quote_body, verify_quote, AttestationPolicy, AttestationQuote, Measurement};
 pub use backend::{build_tee, Backend, SoftwareParams, TeeConfig};
-pub use output::{ConsumableOutput, OutputForm, OutputPolicy};
+pub use output::{
+    gate_watermarked, watermark_tag, ConsumableOutput, OutputForm, OutputPolicy, WATERMARK_LEN,
+};
 pub use software::SoftwareTee;
 pub use syscall::HardwareBackend;
 pub use tee::{

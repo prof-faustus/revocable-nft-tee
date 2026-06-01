@@ -305,6 +305,27 @@ fn eligibility_gate_logic() {
     );
 }
 
+// TST-OUT-V2-002: the optional forensic watermark is present and holder/session-bound
+// (traceability only; it does NOT prevent capture).
+#[test]
+fn tst_out_v2_002_watermark_holder_session_bound() {
+    let policy = OutputPolicy {
+        form: OutputForm::Frame,
+        max_bytes: 8,
+    };
+    let plaintext = vec![0u8; 100];
+    let a = tee::gate_watermarked(&policy, &plaintext, 1, 7);
+    let b = tee::gate_watermarked(&policy, &plaintext, 2, 7); // different holder
+    let c = tee::gate_watermarked(&policy, &plaintext, 1, 8); // different session
+
+    // gated bytes (8) + watermark (32).
+    assert_eq!(a.bytes.len(), 8 + tee::WATERMARK_LEN);
+    let wm_a = &a.bytes[8..];
+    assert_eq!(wm_a, &tee::watermark_tag(1, 7));
+    assert_ne!(wm_a, &b.bytes[8..], "watermark is holder-bound");
+    assert_ne!(wm_a, &c.bytes[8..], "watermark is session-bound");
+}
+
 // TST-TEE-V2-001 live backends: real attestation + provisioning need real hardware
 // and the vendor SDK; #[ignore] naming the exact backend/quote (REQ-TST-050).
 #[test]

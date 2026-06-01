@@ -38,6 +38,11 @@ This holds **subject to three caveats**, each binding and documented, never hidd
 Content a holder has already decrypted and observed is outside the system's reach;
 the system makes no claim to the contrary.
 
+The token policy MAY enable a per-session forensic watermark on the gated output,
+bound to the holder identity and session (REQ-OUT-V2-002). This is traceability and
+deterrent only — it lets a leaked output be attributed to a holder/session; it does
+not prevent output-boundary capture.
+
 ## Multi-party / tee-hsm trust base (revision 3)
 
 The pinned deployment uses a TEE-backed HSM (cloud KMS + attested enclaves) for key

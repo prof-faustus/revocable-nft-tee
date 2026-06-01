@@ -46,3 +46,32 @@ pub fn gate(policy: &OutputPolicy, plaintext: &[u8]) -> ConsumableOutput {
         bytes,
     }
 }
+
+/// The length of the forensic watermark tag in bytes.
+pub const WATERMARK_LEN: usize = 32;
+
+/// A holder/session-bound forensic watermark tag (REQ-OUT-V2-002). This is
+/// **traceability/deterrent only**: it lets a leaked output be attributed to a holder
+/// and session. It does NOT prevent output-boundary capture (REQ-OUT-V2-001) — the
+/// system makes no such claim.
+#[must_use]
+pub fn watermark_tag(holder: u64, session: u64) -> [u8; WATERMARK_LEN] {
+    let mut pre = b"RNFT/watermark/v1".to_vec();
+    pre.extend_from_slice(&holder.to_be_bytes());
+    pre.extend_from_slice(&session.to_be_bytes());
+    *bsv::double_sha256(&pre).internal()
+}
+
+/// Gate the plaintext and bind the gated output to `holder`/`session` with a forensic
+/// watermark (REQ-OUT-V2-002). The watermark is appended and is traceability-only.
+#[must_use]
+pub fn gate_watermarked(
+    policy: &OutputPolicy,
+    plaintext: &[u8],
+    holder: u64,
+    session: u64,
+) -> ConsumableOutput {
+    let mut out = gate(policy, plaintext);
+    out.bytes.extend_from_slice(&watermark_tag(holder, session));
+    out
+}
