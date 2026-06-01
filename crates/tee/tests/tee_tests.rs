@@ -326,6 +326,39 @@ fn tst_out_v2_002_watermark_holder_session_bound() {
     assert_ne!(wm_a, &c.bytes[8..], "watermark is session-bound");
 }
 
+// TST-SEC-V2-031: no secret (key or plaintext) leaks via error Display/Debug. A
+// decryption that fails inside the TEE yields an error that names a condition, never
+// the key or the plaintext (REQ-SEC-V2-031, REQ-ERR-003 discipline).
+#[test]
+fn tst_sec_v2_031_no_secret_in_errors() {
+    let (mut t, policy, _m) = setup(1000);
+    let nonce = b"n";
+    let quote = t.attest(nonce).unwrap();
+    let handle = t
+        .provision_key(SecretBytes::from_slice(&KEY), &quote, &policy, nonce, 1000)
+        .unwrap();
+    // tampered ciphertext -> Decrypt error; the error text must not contain the key.
+    let op = OutputPolicy {
+        form: OutputForm::Frame,
+        max_bytes: 8,
+    };
+    let req = DecryptRequest {
+        nonce: [0u8; 12],
+        ciphertext: b"not-a-valid-ct",
+        aad: b"x",
+        policy: &op,
+    };
+    let err = t.decrypt_gated(handle, &req).unwrap_err();
+    let rendered = format!("{err}{err:?}");
+    let key_hex: String = KEY.iter().map(|b| format!("{b:02x}")).collect();
+    assert!(!rendered.contains(&key_hex), "key must not appear in error");
+    assert!(
+        !rendered.contains("4242424242"),
+        "raw key bytes must not appear"
+    );
+    assert_eq!(err, TeeError::Decrypt);
+}
+
 // TST-TEE-V2-001 live backends: real attestation + provisioning need real hardware
 // and the vendor SDK; #[ignore] naming the exact backend/quote (REQ-TST-050).
 #[test]
