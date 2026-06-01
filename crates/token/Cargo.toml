@@ -1,0 +1,17 @@
+[package]
+name = "token"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Non-fungible token over BSV: id/issuance/ownership/transfer/burn; ciphertext-only content."
+
+[dependencies]
+thiserror = { workspace = true }
+bsv = { workspace = true }
+ckd = { workspace = true }
+v1_cipher = { workspace = true }
+secmem = { workspace = true }
+kst = { workspace = true }
+
+[lints]
+workspace = true
