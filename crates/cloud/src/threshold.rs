@@ -50,12 +50,20 @@ impl Federation {
 /// # Errors
 /// [`CloudError::BadConfig`] if `!(1 <= k <= n)`; [`CloudError::Custody`] on keygen
 /// failure.
-pub fn setup_federation(k: usize, n: usize) -> Result<(Federation, Vec<OperatorParty>), CloudError> {
+pub fn setup_federation(
+    k: usize,
+    n: usize,
+) -> Result<(Federation, Vec<OperatorParty>), CloudError> {
     if k == 0 || k > n {
         return Err(CloudError::BadConfig);
     }
     let (group, shares) = keygen(k, n).map_err(|_| CloudError::Custody)?;
-    let parties = shares.into_iter().map(|s| OperatorParty { party: ThresholdParty::new(s) }).collect();
+    let parties = shares
+        .into_iter()
+        .map(|s| OperatorParty {
+            party: ThresholdParty::new(s),
+        })
+        .collect();
     Ok((Federation { group, k, n }, parties))
 }
 

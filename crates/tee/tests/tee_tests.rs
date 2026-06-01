@@ -381,7 +381,8 @@ fn tst_teeh_v2_004_two_enclave_handoff() {
 
     let content_key = SecretBytes::from_slice(&KEY);
     let wrapped =
-        tee::release_to_bulk_enclave(&content_key, &bulk_pub, &bulk_quote, &policy, b"hn", now).unwrap();
+        tee::release_to_bulk_enclave(&content_key, &bulk_pub, &bulk_quote, &policy, b"hn", now)
+            .unwrap();
     // the raw key never appears in the enclave-to-enclave wrap.
     assert!(!wrapped.bytes.windows(KEY.len()).any(|w| w == KEY));
 
@@ -400,7 +401,14 @@ fn tst_teeh_v2_004_two_enclave_handoff() {
         max_age_secs: 300,
     };
     assert_eq!(
-        tee::release_to_bulk_enclave(&content_key, &bulk_pub, &bulk_quote, &bad_policy, b"hn", now),
+        tee::release_to_bulk_enclave(
+            &content_key,
+            &bulk_pub,
+            &bulk_quote,
+            &bad_policy,
+            b"hn",
+            now
+        ),
         Err(TeeError::AttestationFailed)
     );
 }

@@ -1,6 +1,11 @@
 //! Revision-3 multi-party cloud tests (TST-THX-V2-001, TST-COL-V2-002,
 //! TST-CLD-V2-003/012, TST-TEN-V2-001, TST-SEC-V2-040/041/042/044/050).
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
 
 use bsv::{HeaderChain, NodeClient, OfflineNodeClient, Txid};
 use cloud::{authorize, setup_federation, try_sign, CloudError, TenantRegistry};
@@ -14,9 +19,15 @@ const OP: &[u8] = b"mint token #1 to owner B";
 fn tst_thx_v2_001_k_of_n_required() {
     let (fed, mut parties) = setup_federation(3, 5).unwrap();
     // a single operator party acting alone cannot authorise.
-    assert_eq!(authorize(&fed, &mut parties[0..1], OP).unwrap_err(), CloudError::BelowQuorum);
+    assert_eq!(
+        authorize(&fed, &mut parties[0..1], OP).unwrap_err(),
+        CloudError::BelowQuorum
+    );
     // two parties (still < k) cannot authorise.
-    assert_eq!(authorize(&fed, &mut parties[0..2], OP).unwrap_err(), CloudError::BelowQuorum);
+    assert_eq!(
+        authorize(&fed, &mut parties[0..2], OP).unwrap_err(),
+        CloudError::BelowQuorum
+    );
     // a quorum of k=3 authorises, and the signature verifies under the group key.
     let sig = authorize(&fed, &mut parties[0..3], OP).unwrap();
     assert!(fed.verifies(OP, &sig));
@@ -65,9 +76,18 @@ fn tst_ten_v2_001_cross_tenant_isolation() {
     let sig_a = authorize(&fed_a, &mut parties_a[0..2], OP).unwrap();
     // authorised for tenant 1, rejected for tenant 2 (different key domain).
     assert!(registry.authorized_for(1, OP, &sig_a).is_ok());
-    assert_eq!(registry.authorized_for(2, OP, &sig_a), Err(CloudError::CrossTenant));
-    assert_eq!(registry.authorized_for(99, OP, &sig_a), Err(CloudError::CrossTenant));
-    assert!(registry.domains_isolated(1, 2), "tenants have distinct key domains");
+    assert_eq!(
+        registry.authorized_for(2, OP, &sig_a),
+        Err(CloudError::CrossTenant)
+    );
+    assert_eq!(
+        registry.authorized_for(99, OP, &sig_a),
+        Err(CloudError::CrossTenant)
+    );
+    assert!(
+        registry.domains_isolated(1, 2),
+        "tenants have distinct key domains"
+    );
 }
 
 // TST-CLD-V2-003 / TST-SEC-V2-041: the chain is authoritative — a party's state claim

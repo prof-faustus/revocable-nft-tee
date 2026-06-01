@@ -17,9 +17,13 @@
 //! state it and never claim security at or beyond k. Below quorum the federation
 //! fails cleanly — no unilateral action, never fail-open (REQ-CLD-V2-012).
 
+mod audit;
+mod service;
 mod tenant;
 mod threshold;
 
+pub use audit::{AuditEntry, TenantAudit};
+pub use service::{readiness, NotReadyReason, QuotaEnforcer, Readiness, ReadyState};
 pub use tenant::{TenantId, TenantRegistry};
 pub use threshold::{authorize, setup_federation, try_sign, Federation, OperatorParty};
 
@@ -44,4 +48,7 @@ pub enum CloudError {
     /// The configured (k, n) is invalid.
     #[error("invalid threshold configuration")]
     BadConfig,
+    /// A tenant exceeded its resource quota (does not affect other tenants).
+    #[error("tenant quota exceeded")]
+    QuotaExceeded,
 }

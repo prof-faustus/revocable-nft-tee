@@ -103,8 +103,8 @@ fn access_params<'a>(
     }
 }
 
-// TST-RNFT-V2-001/002: mint then access — an attested, eligible member gets the gated
-// output (never bulk plaintext, never the key).
+// TST-RNFT-V2-001 / TST-RNFT-V2-002: mint then access — an attested, eligible member
+// gets the gated output (never bulk plaintext, never the key).
 #[test]
 fn tst_rnft_v2_002_access_eligible_member() {
     let out = do_mint();

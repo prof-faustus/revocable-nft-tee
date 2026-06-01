@@ -1,7 +1,10 @@
 //! RTM structural gate (REQ-GOV-V2-010): `docs/RTM.csv` is well-formed, every row
 //! has the four required fields, requirement ids are unique and well-prefixed, and
-//! the verification method is one of T/A/I/D (possibly combined). No orphan rows.
+//! the verification method is one of T/A/I/D (possibly combined). It also checks for
+//! orphan tests: every `TST-*` id named in the RTM MUST be referenced in a source
+//! file (a test or its mapping comment), so no requirement points at a missing test.
 
+use crate::walk;
 use crate::XError;
 use std::collections::BTreeSet;
 use std::fs;
@@ -22,6 +25,7 @@ pub fn cmd_rtm(root: &Path) -> Result<(), XError> {
     };
     let mut findings = Vec::new();
     validate(&content, &mut findings);
+    check_no_orphan_tests(root, &content, &mut findings)?;
     if findings.is_empty() {
         Ok(())
     } else {
@@ -30,6 +34,40 @@ pub fn cmd_rtm(root: &Path) -> Result<(), XError> {
             findings,
         })
     }
+}
+
+/// Every `TST-*` id named in the RTM must appear in a source file, so a requirement
+/// never maps to a test that does not exist (REQ-GOV-V2-010, no orphans).
+fn check_no_orphan_tests(
+    root: &Path,
+    content: &str,
+    findings: &mut Vec<String>,
+) -> Result<(), XError> {
+    let mut tst_ids: BTreeSet<String> = BTreeSet::new();
+    for line in content.lines().skip(1) {
+        if let Some(field) = line.split(',').nth(3) {
+            let id = field.trim();
+            if id.starts_with("TST-") {
+                tst_ids.insert(id.to_owned());
+            }
+        }
+    }
+    if tst_ids.is_empty() {
+        return Ok(());
+    }
+    let mut corpus = String::new();
+    for file in walk::files_with_ext(root, "rs")? {
+        corpus.push_str(&fs::read_to_string(&file)?);
+        corpus.push('\n');
+    }
+    for id in tst_ids {
+        if !corpus.contains(&id) {
+            findings.push(format!(
+                "RTM: orphan test id '{id}' (not referenced in any source)"
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn validate(content: &str, findings: &mut Vec<String>) {

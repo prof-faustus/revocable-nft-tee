@@ -35,7 +35,8 @@ pub fn release_to_bulk_enclave(
     if content_key.len() != 32 {
         return Err(TeeError::BadLength);
     }
-    ecies_encrypt(bulk_enclave_pub, content_key.expose(), HANDOFF_AAD).map_err(|_| TeeError::Decrypt)
+    ecies_encrypt(bulk_enclave_pub, content_key.expose(), HANDOFF_AAD)
+        .map_err(|_| TeeError::Decrypt)
 }
 
 /// Recover the content key inside the bulk enclave (REQ-TEEH-V2-004). Only the holder
