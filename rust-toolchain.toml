@@ -1,0 +1,7 @@
+# Pinned toolchain (REQ-GOV-V2-001, inherits v1 REQ-GOV-001): exact version + the
+# components the gate needs. rustfmt/clippy for the lint+format gate;
+# llvm-tools-preview for coverage (cargo-llvm-cov, MC/DC on token/tee/rnft).
+[toolchain]
+channel = "1.96.0"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
+profile = "minimal"

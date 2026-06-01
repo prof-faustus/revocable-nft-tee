@@ -1,0 +1,8 @@
+req_id,area,verification,test_ids
+REQ-GOV-V2-001,GOV,I,artifact-rust-toolchain.toml
+REQ-GOV-V2-002,GOV,A,cargo-metadata-cycle-analysis
+REQ-GOV-V2-010,GOV,T,gate-xtask-rtm
+REQ-GOV-V2-011,GOV,T,gate-xtask-banned-tokens
+REQ-DEP-V2-001,DEP,I,artifact-cargo-toml-v1-pin
+REQ-DOC-V2-003,DOC,T,gate-xtask-overclaim
+REQ-BLD-V2-001,BLD,D,artifact-ci-workflow

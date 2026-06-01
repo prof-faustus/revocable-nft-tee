@@ -1,0 +1,40 @@
+# v2 CI gate (REQ-GOV-V2-001, REQ-BLD-V2-001). Runs the same gate set as v1, plus
+# the v2 overclaim/terminology gate. The pinned toolchain comes from
+# rust-toolchain.toml. v1 is consumed by path (../overlay-broadcast), so CI checks
+# out both repositories side by side.
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout v1 foundation
+        uses: actions/checkout@v4
+        with:
+          repository: prof-faustus/overlay-broadcast
+          path: overlay-broadcast
+      - name: checkout v2
+        uses: actions/checkout@v4
+        with:
+          path: revocable-nft-tee
+      - name: build
+        working-directory: revocable-nft-tee
+        run: cargo build --all-targets --locked
+      - name: test
+        working-directory: revocable-nft-tee
+        run: cargo test --all-targets --locked
+      - name: format
+        working-directory: revocable-nft-tee
+        run: cargo fmt --all --check
+      - name: clippy
+        working-directory: revocable-nft-tee
+        run: cargo clippy --all-targets -- -D warnings
+      - name: project gates
+        working-directory: revocable-nft-tee
+        run: cargo run -p xtask -- all
+      - name: supply chain
+        working-directory: revocable-nft-tee
+        run: cargo deny check

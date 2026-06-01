@@ -1,0 +1,11 @@
+[package]
+name = "xtask"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "v2 project gate runner: banned-tokens, overclaim/terminology, fn-size, rtm, sbom."
+
+[dependencies]
+
+[lints]
+workspace = true

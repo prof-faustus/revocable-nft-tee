@@ -1,0 +1,85 @@
+# v2 workspace manifest (REQ-GOV-V2-002). A SEPARATE repository that DEPENDS ON the
+# v1 foundation (overlay-broadcast); it consumes v1 crates as path dependencies and
+# NEVER modifies v1 (REQ-DEP-V2-001/003). Members are added in the Section 9 build
+# order: xtask first (the gate runner), then token, tee, rnft, and v2's own
+# api/cli/bench. v2 crates MAY depend on v1 crates; v1 SHALL NOT depend on v2 (no
+# cycles, REQ-GOV-V2-002).
+[workspace]
+resolver = "2"
+members = ["xtask"]
+exclude = ["fuzz"]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+rust-version = "1.96.0"
+repository = "https://github.com/prof-faustus/revocable-nft-tee"
+
+# Shared, pinned dependency versions referenced by member crates via
+# `workspace = true`. Kept minimal at the skeleton; grown per build step.
+[workspace.dependencies]
+thiserror = "2.0"
+zeroize = { version = "1.8", features = ["zeroize_derive"] }
+subtle = "2.6"
+sha2 = "0.10"
+hkdf = "0.12"
+hmac = "0.12"
+k256 = { version = "0.13", default-features = false, features = ["ecdsa", "arithmetic", "std"] }
+aes-gcm = "0.10"
+rand_core = "0.6"
+proptest = "1.6"
+clap = { version = "4", features = ["derive"] }
+
+# v1 consumed crates (REQ-DEP-V2-001). Pinned by path to the v1 working tree; the
+# exact git rev is recorded in ARCHITECTURE.md. `cipher` is aliased on import
+# (`v1_cipher`) because the name collides with the transitive RustCrypto `cipher`
+# crate; the `package` key selects v1's crate unambiguously.
+v1-secmem = { path = "../overlay-broadcast/crates/secmem", package = "secmem" }
+v1-bsv = { path = "../overlay-broadcast/crates/bsv", package = "bsv" }
+v1-cipher = { path = "../overlay-broadcast/crates/cipher", package = "cipher" }
+v1-ckd = { path = "../overlay-broadcast/crates/ckd", package = "ckd" }
+v1-keygraph = { path = "../overlay-broadcast/crates/keygraph", package = "keygraph" }
+v1-overlay = { path = "../overlay-broadcast/crates/overlay", package = "overlay" }
+v1-broadcast = { path = "../overlay-broadcast/crates/broadcast", package = "broadcast" }
+v1-session = { path = "../overlay-broadcast/crates/session", package = "session" }
+v1-custody = { path = "../overlay-broadcast/crates/custody", package = "custody" }
+v1-kst = { path = "../overlay-broadcast/crates/kst", package = "kst" }
+v1-obs = { path = "../overlay-broadcast/crates/obs", package = "obs" }
+
+# Maximum lint strictness, denied workspace-wide (REQ-GOV-V2-001 inherits v1
+# REQ-GOV-031/011). Each crate opts in with `[lints] workspace = true`.
+# `forbid(unsafe_code)` is a crate-root attribute (not here) so the single audited
+# tee-syscall module (REQ-TEE-V2-009) can re-enable unsafe with justification.
+[workspace.lints.rust]
+unused = "deny"
+future_incompatible = "deny"
+rust_2021_compatibility = "deny"
+
+[workspace.lints.clippy]
+# Power-of-Ten: no panicking constructs in non-test code.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+panic_in_result_fn = "deny"
+indexing_slicing = "deny"
+as_conversions = "deny"
+cast_possible_truncation = "deny"
+cast_possible_wrap = "deny"
+cast_sign_loss = "deny"
+
+# Overflow checks ON in every profile (no integer overflow in release).
+[profile.dev]
+overflow-checks = true
+
+[profile.release]
+overflow-checks = true
+debug-assertions = false
+lto = "thin"
+codegen-units = 1
+
+[profile.test]
+overflow-checks = true
