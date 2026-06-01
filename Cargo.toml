@@ -6,7 +6,7 @@
 # cycles, REQ-GOV-V2-002).
 [workspace]
 resolver = "2"
-members = ["xtask", "crates/token"]
+members = ["xtask", "crates/token", "crates/tee"]
 exclude = ["fuzz"]
 
 [workspace.package]

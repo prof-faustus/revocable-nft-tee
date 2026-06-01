@@ -1,0 +1,16 @@
+[package]
+name = "tee"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Attested sealed decryption: Tee trait + backends, key-never-leaves, gated output, remote attestation."
+
+[dependencies]
+thiserror = { workspace = true }
+bsv = { workspace = true }
+ckd = { workspace = true }
+v1_cipher = { workspace = true }
+secmem = { workspace = true }
+
+[lints]
+workspace = true
