@@ -26,11 +26,20 @@ replace it (REQ-DEP-V2-002).
 | Crate | Role | Status |
 |---|---|---|
 | `xtask` | gate runner (banned-tokens, overclaim, fn-size, rtm, sbom) | Step 1 ✅ |
-| `token` | NFT issuance / ownership / transfer / burn over BSV | Step 2 |
-| `tee` | Tee trait + backends (sev-snp, tdx, sgx, tee-hsm) + attestation | Step 3 |
-| `rnft` | integration: token + v1 broadcast/session + tee | Step 6 |
-| `api` / `cli` / `bench` | v2-scoped service, CLI, benchmarks | Step 8 |
+| `token` | NFT issuance / ownership / transfer / burn over BSV | Step 2 ✅ |
+| `tee` | Tee trait + backends (sev-snp, tdx, sgx, tee-hsm) + attestation | Step 3 ✅ |
+| `rnft` | integration: token + v1 broadcast/session + tee; 5 flows + revocation + freshness | Steps 4/6 ✅ |
+| `cli` | v2 reference driver (`rnft-cli`): full mint/access/revoke/burn lifecycle | Step 8 ✅ |
 | `cloud` | multi-party federation, k-of-N threshold, multi-tenant (revision 3) | v3 |
+
+## Reproduce & selftest (REQ-BLD-V2-001 step 9)
+
+The build is deterministic: pinned toolchain (1.96.0), pinned v1 rev (`374b1b1`), and a
+committed `Cargo.lock`; the SBOM regenerates from it (`cargo run -p xtask -- sbom`).
+The reference lifecycle (`cargo run -p cli -- demo`) is the end-to-end selftest — it
+runs mint → access(granted) → revoke → access(denied) → burn over the genuine v1
+block-181 SPV fixture and the offline reference TEE, with no live infrastructure. Live
+BSV-node and live-TEE-hardware paths are `#[ignore]` tests naming the exact backend.
 
 v2 crates MAY depend on v1 crates; v1 SHALL NOT depend on v2 — no dependency cycles
 (REQ-GOV-V2-002).
