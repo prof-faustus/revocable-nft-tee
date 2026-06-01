@@ -26,12 +26,14 @@
 
 mod attest;
 mod backend;
+mod handoff;
 mod output;
 mod software;
 mod syscall;
 mod tee;
 
 pub use attest::{sign_quote_body, verify_quote, AttestationPolicy, AttestationQuote, Measurement};
+pub use handoff::{receive_in_bulk_enclave, release_to_bulk_enclave};
 pub use backend::{build_tee, Backend, SoftwareParams, TeeConfig};
 pub use output::{
     gate_watermarked, watermark_tag, ConsumableOutput, OutputForm, OutputPolicy, WATERMARK_LEN,

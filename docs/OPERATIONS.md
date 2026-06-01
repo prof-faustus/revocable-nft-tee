@@ -36,3 +36,20 @@ tee-hsm custody backend. Authority operations (mint/transfer/revoke/provision/re
 route through a k-of-N threshold. Readiness checks chain reachability, tee-hsm
 reachability, and threshold-quorum reachability, and fails closed below quorum. The
 federation tolerates up to N − k parties down; below quorum it fails cleanly.
+
+### EP commissioning, multi-tenancy, and observability (revision 3)
+
+- **EP commissioning (REQ-CLD-V2-002):** operator parties coordinate the v1 EP
+  commissioning model — distinct parties run distinct modules; a data-owner party may
+  commission an operator to write data-storage transactions WITHOUT divulging the
+  second (obfuscation) seed, so the operator writes but cannot de-obfuscate (v1
+  REQ-OVL-050/051/054). This is the patent's native multi-party mechanism.
+- **Per-tenant audit isolation (REQ-TEN-V2-002):** each tenant's audit log is
+  tamper-evident (v1 cmp append-only) and isolated; no tenant's audit data is readable
+  by another.
+- **Per-tenant quotas (REQ-TEN-V2-003, REQ-SEC-V2-043):** per-tenant rate limits,
+  quotas, and resource bounds are enforced (v1 API limits) so one tenant cannot
+  exhaust another's resources.
+- **Observability readiness (REQ-CLD-V2-011):** per-party and aggregate metrics and
+  tracing; readiness checks chain, tee-hsm, and quorum reachability and fails closed
+  when quorum is unreachable. No secret appears in any metric, trace, or log.

@@ -1,0 +1,19 @@
+[package]
+name = "cloud"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Multi-party BSV overlay cloud: N-party federation, k-of-N threshold authority, multi-tenant isolation."
+
+[dependencies]
+thiserror = { workspace = true }
+k256 = { workspace = true }
+bsv = { workspace = true }
+custody = { workspace = true }
+rnft = { path = "../rnft" }
+
+[dev-dependencies]
+secmem = { workspace = true }
+
+[lints]
+workspace = true

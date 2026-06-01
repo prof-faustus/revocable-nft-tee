@@ -359,6 +359,52 @@ fn tst_sec_v2_031_no_secret_in_errors() {
     assert_eq!(err, TeeError::Decrypt);
 }
 
+// TST-TEEH-V2-004: two-enclave bulk-content split. The content key is released from
+// the custody enclave to a co-attested bulk enclave only (encrypted to its key after
+// attestation); the bulk enclave recovers it, but the holder cannot, and the raw key
+// never appears in the wrap.
+#[test]
+fn tst_teeh_v2_004_two_enclave_handoff() {
+    let now = 1000;
+    // the bulk CVM enclave: an ECIES keypair + an attestation it is the right code.
+    let (bulk_pub, bulk_priv) = root_keypair(b"bulk-cvm");
+    let (att_pub, att_priv) = root_keypair(b"platform-root");
+    let measurement = Measurement::of(b"bulk-cvm-code").0;
+    let mut bulk_tee = SoftwareTee::new(Backend::CvmSevSnp, measurement, att_priv).unwrap();
+    bulk_tee.set_clock(now);
+    let bulk_quote = bulk_tee.attest(b"hn").unwrap();
+    let policy = AttestationPolicy {
+        expected_measurement: Measurement(measurement),
+        root_pubkey: att_pub,
+        max_age_secs: 300,
+    };
+
+    let content_key = SecretBytes::from_slice(&KEY);
+    let wrapped =
+        tee::release_to_bulk_enclave(&content_key, &bulk_pub, &bulk_quote, &policy, b"hn", now).unwrap();
+    // the raw key never appears in the enclave-to-enclave wrap.
+    assert!(!wrapped.bytes.windows(KEY.len()).any(|w| w == KEY));
+
+    // only the bulk enclave (its private key) can recover the content key.
+    let recovered = tee::receive_in_bulk_enclave(&bulk_priv, &wrapped).unwrap();
+    assert_eq!(recovered.expose(), &KEY);
+
+    // a holder (different key) cannot recover it.
+    let (_h_pub, holder_priv) = root_keypair(b"holder");
+    assert!(tee::receive_in_bulk_enclave(&holder_priv, &wrapped).is_err());
+
+    // release is refused if the bulk enclave's attestation does not verify.
+    let bad_policy = AttestationPolicy {
+        expected_measurement: Measurement::of(b"wrong-code"),
+        root_pubkey: att_pub,
+        max_age_secs: 300,
+    };
+    assert_eq!(
+        tee::release_to_bulk_enclave(&content_key, &bulk_pub, &bulk_quote, &bad_policy, b"hn", now),
+        Err(TeeError::AttestationFailed)
+    );
+}
+
 // TST-TEE-V2-001 live backends: real attestation + provisioning need real hardware
 // and the vendor SDK; #[ignore] naming the exact backend/quote (REQ-TST-050).
 #[test]
