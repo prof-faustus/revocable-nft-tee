@@ -459,6 +459,7 @@ dependencies = [
  "broadcast",
  "bsv",
  "ckd",
+ "kst",
  "secmem",
  "tee",
  "thiserror",

@@ -10,6 +10,7 @@ thiserror = { workspace = true }
 bsv = { workspace = true }
 broadcast = { workspace = true }
 secmem = { workspace = true }
+kst = { workspace = true }
 tee = { path = "../tee" }
 token = { path = "../token" }
 

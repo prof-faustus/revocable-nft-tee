@@ -19,9 +19,14 @@
 //! The five end-to-end flows (mint/transfer/access/revoke/burn) are composed in
 //! Step 6.
 
+mod flows;
 mod freshness;
 mod revocation;
 
+pub use flows::{
+    access, burn, mint, transfer_with_rekey, AccessParams, AccessResult, DenialReason, MintOutcome,
+    MintParams,
+};
 pub use freshness::{spv_eligibility, spv_verify};
 pub use revocation::{
     forward_revoke, verify_revocation, RevocationOutcome, RevocationProof, Session,
@@ -52,4 +57,10 @@ pub enum RnftError {
     /// A revocation proof was internally inconsistent.
     #[error("inconsistent revocation proof")]
     InconsistentProof,
+    /// A TEE operation failed.
+    #[error("tee operation failed: {0}")]
+    Tee(#[from] tee::TeeError),
+    /// A token operation failed.
+    #[error("token operation failed: {0}")]
+    Token(#[from] token::TokenError),
 }
